@@ -27,7 +27,9 @@
   "no_auction": true,
   "no_armored": true,
   "body_types": [],
-  "avoid_colors": []
+  "avoid_colors": [],
+  "ar_digital_required": false,
+  "allow_electric": false
  },
  "exclusions": [
   {

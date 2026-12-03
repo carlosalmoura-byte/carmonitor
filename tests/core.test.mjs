@@ -454,3 +454,25 @@ test("roteiro com mais de 8 lojas usa busca por trocas e visita todas que cabem"
   const r = planRoute({ stops, matrix: { min, km: min }, date: new Date(2026, 10, 16), startMin: 8 * 60, visit: 20 });
   assert.equal(r.ok, N); assert.ok(Date.now() - t0 < 3000);
 });
+
+test("ar digital: desejável por padrão; 'ar condicionado' simples não comprova", () => {
+  assert.equal(st("Ar condicionado; Tela multimídia", "ar_digital").state, PENDING);
+  assert.equal(st("Ar-condicionado digital e automático", "ar_digital").state, CONFIRMED);
+  assert.equal(st("Climatronic Touch", "ar_digital").state, CONFIRMED);
+  assert.equal(st("ar condicionado manual", "ar_digital").state, ABSENT);
+  const base = { price: 90000, year_model: 2024, km: 20000, transmission: "automatico", condition: "seminovo", seller_type: "loja", photos: 8, auction: false };
+  const ok = { inducao: { state: CONFIRMED }, android_auto_sem_fio: { state: CONFIRMED }, adas: { state: CONFIRMED }, ar_digital: { state: ABSENT } };
+  const c = { ...DEFAULT_CRITERIA, year_max: 2027 };
+  assert.ok(!classify(base, ok, c).reasons.some((r) => r.field === "ar_digital" && r.level === "fail"));
+  assert.equal(classify(base, ok, { ...c, ar_digital_required: true }).status, DISCARDED);
+});
+
+test("elétrico fica fora por padrão; híbrido passa; opção nos ajustes aceita", () => {
+  const base = { make: "BYD", model: "DOLPHIN MINI", version: "38 KW ELÉTRICO", price: 90000, year_model: 2025, km: 20000, transmission: "automatico", condition: "seminovo", photos: 8, auction: false };
+  const ok = { inducao: { state: CONFIRMED }, android_auto_sem_fio: { state: CONFIRMED } };
+  const c = { ...DEFAULT_CRITERIA, year_max: 2027 };
+  assert.ok(classify(base, ok, c).reasons.some((r) => r.field === "fuel" && r.level === "fail"));
+  assert.ok(!classify(base, ok, { ...c, allow_electric: true }).reasons.some((r) => r.field === "fuel"));
+  const hyb = { ...base, make: "FIAT", model: "PULSE", version: "1.0 TURBO 200 HYBRID AUDACE CVT" };
+  assert.ok(!classify(hyb, ok, c).reasons.some((r) => r.field === "fuel"));
+});

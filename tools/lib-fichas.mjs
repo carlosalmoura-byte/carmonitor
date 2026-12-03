@@ -3,7 +3,7 @@
 // modelo ignorado, fotos, leilão...). Reprovado só por item de equipamento ainda conta como candidato.
 import fs from "node:fs";
 
-const EQUIP = new Set(["adas", "inducao", "android_auto_sem_fio"]);
+const EQUIP = new Set(["adas", "inducao", "android_auto_sem_fio", "ar_digital"]);
 const read = (p, d) => (fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, "utf8")) : d);
 
 export async function missingFichas(listings, { all = false } = {}) {

@@ -9,7 +9,7 @@ export const BORDERLINE_FRACTION = 0.10;
 
 export const DEFAULT_CRITERIA = {
   min_price: null, max_price: 100000, year_min: 2022, year_max: 2025, min_km: null, max_km: 35000,
-  transmissions: ["automatico"], conditions: ["usado", "seminovo"], seller_types: ["particular", "loja", "concessionaria"], adas_required: false,
+  transmissions: ["automatico"], conditions: ["usado", "seminovo"], seller_types: ["particular", "loja", "concessionaria"], adas_required: false, ar_digital_required: false, allow_electric: false,
   ref_location: "Barueri, SP", max_distance_km: 60,
   no_auction: true, no_armored: true, body_types: [], avoid_colors: [], min_photos: 2,
 };
@@ -105,12 +105,17 @@ export function classify(l, checks, criteria, exclusion = null) {
     else if (!bt.includes(body)) add("fail", "body", `Carroceria ${BODY_LABEL[body] || body} não aceita.`);
     else add("ok", "body", `Carroceria ${BODY_LABEL[body]}${!l.body ? " (pela ficha)" : ""}.`);
   }
+  // elétrico: fora, a menos que você aceite nos ajustes (híbrido pode)
+  if (!c.allow_electric) {
+    const ev = isElectric(l);
+    if (ev === true) add("fail", "fuel", "Carro elétrico (você não aceita elétricos; híbrido pode).");
+  }
   const avoid = (c.avoid_colors || []).map((x) => x.toLowerCase());
   if (avoid.length && l.color && avoid.some((x) => l.color.toLowerCase().includes(x))) add("fail", "color", `Cor ${l.color} está entre as que você evita.`);
 
   for (const [item, label] of Object.entries(ITEMS)) {
     const ch = checks[item] || {};
-    if (item === "adas" && !c.adas_required) { // desejável: soma na nota, não aprova nem descarta
+    if ((item === "adas" && !c.adas_required) || (item === "ar_digital" && !c.ar_digital_required)) { // desejável: soma na nota, não aprova nem descarta
       if (ch.state === CONFIRMED) add("info", item, `${label}: tem${ch.method === "ficha" ? " (pela ficha da versão)" : ""} — desejável.`);
       else add("info", item, `${label}: ${ch.state === ABSENT ? "não tem" : "não comprovado"} — desejável, não obrigatório.`);
       continue;
@@ -125,4 +130,15 @@ export function classify(l, checks, criteria, exclusion = null) {
   // aprovação manual: só vale para pendências (um item reprovado pelos critérios continua descartado)
   if (l.user_approve && !l.user_discard && status === PENDING) { status = APPROVED; reasons.unshift({ level: "ok", field: "user", msg: "Aprovado por você (pendências conferidas por você)." }); }
   return { status, reasons };
+}
+
+const EV_MODELS = ["dolphin", "dolphin mini", "seagull", "seal", "yuan plus", "yuan pro", "leaf", "bz4x", "bolt", "bolt euv", "spark euv", "ora 03", "ex30", "ioniq 5", "e 2008", "e 208", "kwid e tech", "megane e tech", "zoe", "id 4", "id 3", "e js1", "ec3", "e c3", "eqa", "i3", "ix1"];
+/** true = elétrico (100%); false/null = não. Híbrido (hybrid, MHEV, PHEV, HEV) nunca conta como elétrico. */
+export function isElectric(l) {
+  const n = (v) => String(v || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  const t = ` ${n([l.make, l.model, l.version, l.title, l.fuel].filter(Boolean).join(" "))} `;
+  if (/ (hibrid[oa]|hybrid|mhev|phev|hev|plug in) /.test(t)) return false;
+  if (/ (eletric[oa]|electric|100 eletrico|\d+ kw) /.test(t) || / ev /.test(t)) return true;
+  const m = ` ${n(l.model)} `;
+  return EV_MODELS.some((x) => m === ` ${x} ` || m.startsWith(` ${x} `)) ? true : null;
 }

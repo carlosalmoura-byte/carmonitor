@@ -28,6 +28,11 @@ export function scoreListing(l, criteria, spec = null, now = new Date()) {
     add("ADAS (desejável)", 15, a.state === "confirmado" ? 1 : a.state === "ausente" ? 0 : 0.4,
       a.state === "confirmado" ? (a.detail || "tem") : a.state === "ausente" ? "não tem" : "não comprovado (meio-termo)");
   }
+  if (!c.ar_digital_required) {
+    const a = l.checks?.ar_digital || {};
+    add("Ar digital (desejável)", 5, a.state === "confirmado" ? 1 : a.state === "ausente" ? 0 : 0.4,
+      a.state === "confirmado" ? "tem" : a.state === "ausente" ? "não tem (ar manual)" : "não comprovado (meio-termo)");
+  }
   // ano-modelo: perde 15% por ano de uso
   const age = l.year_model == null ? null : now.getFullYear() - l.year_model;
   add("Ano-modelo (mais novo é melhor)", 15, age == null ? null : 1 - 0.15 * Math.max(0, age), age == null ? "sem ano" : age <= 0 ? "do ano" : `${age} ano(s) de uso`);

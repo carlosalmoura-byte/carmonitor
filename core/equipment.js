@@ -10,6 +10,7 @@ export const ITEMS = {
   adas: "Sistema ADAS (identificado pelo nome)",
   inducao: "Carregador de celular por indução",
   android_auto_sem_fio: "Android Auto sem fio",
+  ar_digital: "Ar-condicionado digital",
 };
 export const CONFIRMED = "confirmado", ABSENT = "ausente", PENDING = "pendente";
 
@@ -154,6 +155,22 @@ function detectAdas(doc) {
   return d;
 }
 
+// ar digital = ar-condicionado automático/digital (climatizador). "Ar condicionado" simples não comprova nada.
+const AR_DIGITAL = [
+  String.raw`ar[\s\-]?condicionado\s+(?:digital|automatico|eletronico|dual\s*zone|bi[\s\-]?zona|de\s+duas\s+zonas)`,
+  String.raw`\bar\s+(?:digital|automatico)\b`, String.raw`ar[\s\-]?condicionado\s+(?:automatico\s+e\s+)?digital`,
+  String.raw`climatiza(?:dor|cao)\s+(?:digital|automatic[oa]|eletronic[oa])`, String.raw`\bclimatronic\b`, String.raw`\bair\s*care\s+climatronic`,
+  String.raw`controle\s+(?:digital|automatico|eletronico)\s+(?:de|do)\s+(?:temperatura|clima|ar)`, String.raw`\bdual\s*zone\b`,
+];
+const AR_MANUAL = [String.raw`ar[\s\-]?condicionado\s+(?:manual|analogico)`];
+function detectArDigital(doc) {
+  const d = resolve(doc, doc.hits(AR_DIGITAL, "Ar-condicionado digital"));
+  if (d.state !== PENDING || d.evidence) return d;
+  const man = doc.hits(AR_MANUAL).filter((h) => !h.negated && !h.conditional);
+  if (man.length) return det(ABSENT, { evidence: doc.evidence(man[0]), note: "Anúncio indica ar-condicionado manual." });
+  return d;
+}
+
 const detectInduction = (doc) => resolve(doc, doc.hits(INDUCTION, "Carregador por indução"));
 
 function detectAndroidAuto(doc) {
@@ -175,7 +192,7 @@ function detectAndroidAuto(doc) {
 
 export function detectEquipment(text) {
   const doc = new Doc(text);
-  return { adas: detectAdas(doc), inducao: detectInduction(doc), android_auto_sem_fio: detectAndroidAuto(doc) };
+  return { adas: detectAdas(doc), inducao: detectInduction(doc), android_auto_sem_fio: detectAndroidAuto(doc), ar_digital: detectArDigital(doc) };
 }
 
 /** Combina detecções de vários textos do MESMO anúncio. perSource: [[rótulo, detecção], ...] */

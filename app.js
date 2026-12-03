@@ -41,7 +41,7 @@ function fipeLine(l) {
 }
 function fipeChip() { return ""; } // posição na FIPE agora fica em linha própria (fipeLine)
 const isBelowFipe = (l) => (fipeDiscount(l) ?? 0) > 0 || (fipeDiscount(l) == null && !!l.below_fipe_tag);
-const SHORT = { adas: "ADAS", inducao: "Indução", android_auto_sem_fio: "AA sem fio" };
+const SHORT = { adas: "ADAS", inducao: "Indução", android_auto_sem_fio: "AA sem fio", ar_digital: "Ar digital" };
 const safeUrl = (u) => /^https?:\/\//i.test(u || "") ? u : "#";
 
 // mostra erros na tela (ajuda a diagnosticar no celular)
@@ -310,7 +310,7 @@ function hiddenDiscard(l) {
   if (l.discarded_at && Date.now() - new Date(l.discarded_at) > 3 * 86400000) return "há mais de 3 dias";
   if (l.user_discard) return null;
   if (l.available === false) return "saiu do ar";
-  const mand = ["inducao", "android_auto_sem_fio", ...(S.settings.criteria.adas_required ? ["adas"] : [])];
+  const mand = ["inducao", "android_auto_sem_fio", ...(S.settings.criteria.adas_required ? ["adas"] : []), ...(S.settings.criteria.ar_digital_required ? ["ar_digital"] : [])];
   if ((l.reasons || []).some((r) => r.level === "fail" && mand.includes(r.field))) return "sem item obrigatório";
   return null;
 }
@@ -359,12 +359,12 @@ function renderCards() {
   el.innerHTML = routeBar + hiddenNote + items.map((l) => {
     const first = l.snapshots.find((s) => s.price)?.price;
     const delta = first && l.price && l.price !== first ? `<span class="delta ${l.price < first ? "down" : "up"}">${l.price < first ? "▼" : "▲"} ${brl(Math.abs(l.price - first))}</span>` : "";
-    const optAdas = !S.settings.criteria.adas_required;
+    const isOpt = (k) => (k === "adas" && !S.settings.criteria.adas_required) || (k === "ar_digital" && !S.settings.criteria.ar_digital_required);
     const chips = fipeChip(l) + Object.keys(ITEMS).map((k) => {
       const c = l.checks[k] || { state: "pendente" };
-      const cls = k === "adas" && optAdas && c.state !== "confirmado" ? "info" : c.state;
+      const cls = isOpt(k) && c.state !== "confirmado" ? "info" : c.state;
       const opt = c.state === "pendente" && c.optional; // a ficha diz que é opcional/pacote: depende do carro
-      return `<span class="chip ${cls}" title="${esc(opt ? `${ITEMS[k]}: opcional nesta versão — pergunte ao vendedor` : ITEMS[k])}">${opt ? "◐" : EQ_ICON[c.state]} ${SHORT[k]}${opt ? " (opcional)" : k === "adas" && optAdas ? " (desejável)" : ""}${c.method === "ficha" ? " ·ficha" : ""}</span>`;
+      return `<span class="chip ${cls}" title="${esc(opt ? `${ITEMS[k]}: opcional nesta versão — pergunte ao vendedor` : ITEMS[k])}">${opt ? "◐" : EQ_ICON[c.state]} ${SHORT[k]}${opt ? " (opcional)" : isOpt(k) ? " (desejável)" : ""}${c.method === "ficha" ? " ·ficha" : ""}</span>`;
     }).join("");
     const extra = [
       l.excluded ? `<span class="chip ausente">modelo ignorado</span>` : "",
@@ -1070,6 +1070,7 @@ async function sendProblemReport(l, rep) {
 const QUESTIONS = {
   inducao: "O carro tem carregador de celular por indução (sem fio)?",
   android_auto_sem_fio: "O Android Auto conecta sem fio (sem cabo)?",
+  ar_digital: "O ar-condicionado é digital/automático (escolhe a temperatura)?",
   adas: "Tem frenagem automática de emergência ou outros assistentes de condução?",
   seller: "O carro é de loja/concessionária ou de particular?", distance: "Qual o endereço onde o carro está?", price: "Qual o valor final?", km: "Qual a quilometragem atual?",
   year_model: "Qual o ano de fabricação e o ano-modelo?", transmission: "O câmbio é automático?",
@@ -1078,7 +1079,7 @@ const pendingOf = (d) => (d.reasons || []).filter((r) => r.level === "pending");
 /** Perguntas para o vendedor: tudo que está pendente + ADAS (desejável) quando não comprovado. */
 function askList(d) {
   const fields = new Set(pendingOf(d).map((r) => r.field));
-  for (const k of ["inducao", "android_auto_sem_fio"]) if ((d.checks?.[k]?.state || "pendente") === "pendente") fields.add(k);
+  for (const k of ["inducao", "android_auto_sem_fio", ...(S.settings.criteria.ar_digital_required ? ["ar_digital"] : [])]) if ((d.checks?.[k]?.state || "pendente") === "pendente") fields.add(k);
   if (!S.settings.criteria.adas_required && (d.checks?.adas?.state || "pendente") === "pendente") fields.add("adas");
   if (!d.seller_type) fields.add("seller");
   return [...fields].map((f) => QUESTIONS[f]).filter(Boolean);
@@ -1453,7 +1454,7 @@ function renderSettings() {
   f.no_auction.checked = c.no_auction !== false; f.no_armored.checked = c.no_armored !== false;
   f.min_photos.value = String(c.min_photos ?? 2);
   const cf = $("#contactForm"); cf.my_car.value = S.settings.my_car || ""; cf.template.value = S.settings.contact_template || "";
-  f.adas_required.checked = !!c.adas_required;
+  f.adas_required.checked = !!c.adas_required; f.ar_digital_required.checked = !!c.ar_digital_required; f.allow_electric.checked = !!c.allow_electric;
   f.accept_specs.checked = S.settings.accept_specs; f.only_official_specs.checked = S.settings.only_official_specs;
   fillNotify();
   $("#specCount").textContent = `(${E.allSpecs(S).length})`;
@@ -1520,6 +1521,7 @@ $("#criteriaForm").addEventListener("submit", (e) => {
       no_auction: f.no_auction.checked, no_armored: f.no_armored.checked, min_photos: Number(f.min_photos.value) || 2 });
     if (!S.settings.criteria.seller_types.length) S.settings.criteria.seller_types = ["particular", "loja", "concessionaria"];
     S.settings.criteria.adas_required = f.adas_required.checked;
+    S.settings.criteria.ar_digital_required = f.ar_digital_required.checked; S.settings.criteria.allow_electric = f.allow_electric.checked;
     S.settings.accept_specs = f.accept_specs.checked; S.settings.only_official_specs = f.only_official_specs.checked;
     const refChanged = S.settings.criteria.ref_location !== oldRef;
     if (refChanged) for (const l of S.listings) if (l.distance?.status !== "manual")
@@ -1832,7 +1834,7 @@ function filterPayload() {
   return {
     criteria: { min_price: c.min_price, max_price: c.max_price, year_min: c.year_min, year_max: c.year_max, min_km: c.min_km, max_km: c.max_km,
       transmissions: c.transmissions, conditions: c.conditions, seller_types: c.seller_types, ref_location: c.ref_location, max_distance_km: c.max_distance_km,
-      adas_required: !!c.adas_required, no_auction: c.no_auction !== false, no_armored: c.no_armored !== false,
+      adas_required: !!c.adas_required, ar_digital_required: !!c.ar_digital_required, allow_electric: !!c.allow_electric, no_auction: c.no_auction !== false, no_armored: c.no_armored !== false,
       body_types: c.body_types || [], avoid_colors: c.avoid_colors || [], min_photos: c.min_photos ?? 2 },
     exclusions: S.exclusions.map((r) => ({ make: r.make || null, model: r.model || null, version_includes: r.version_includes || null, version_excludes: r.version_excludes || null })),
   };

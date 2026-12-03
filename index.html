@@ -171,9 +171,11 @@
         <label>Cidade de referência<select name="ref_city"></select></label>
         <label id="refOtherWrap" hidden>Outra cidade (Cidade, UF)<input type="text" name="ref_other" placeholder="ex.: Osasco, SP"></label>
         <label>Distância máxima por estrada<select name="max_distance_km"></select></label>
-        <fieldset><legend>Equipamentos obrigatórios</legend>
-          <p class="hint" style="margin:.2rem 0 .5rem">Obrigatórios: carregador por indução e Android Auto sem fio. ADAS (identificado pelo nome) é desejável e soma na nota.</p>
+        <fieldset><legend>Equipamentos e motor</legend>
+          <p class="hint" style="margin:.2rem 0 .5rem">Obrigatórios: carregador por indução e Android Auto sem fio. ADAS (identificado pelo nome) e ar-condicionado digital são desejáveis e somam na nota.</p>
           <label class="chk"><input type="checkbox" name="adas_required"> Tornar o ADAS obrigatório</label>
+          <label class="chk"><input type="checkbox" name="ar_digital_required"> Tornar o ar-condicionado digital obrigatório</label>
+          <label class="chk"><input type="checkbox" name="allow_electric"> Aceitar carro elétrico (híbrido é sempre aceito)</label>
           <label class="chk"><input type="checkbox" name="accept_specs"> Aceitar a ficha da mesma versão e ano-modelo quando o anúncio não disser</label>
           <label class="chk"><input type="checkbox" name="only_official_specs"> Só fichas de fonte oficial da montadora</label>
         </fieldset>
@@ -244,6 +246,7 @@
             <label>ADAS<select name="adas"><option value="">não informado</option><option value="confirmado">de série</option><option value="opcional">opcional</option><option value="ausente">não tem</option></select></label>
             <label>Nome(s) do ADAS<input name="adas_names" placeholder="ex.: Frenagem autônoma; Ponto cego"></label>
             <label>Carregador por indução<select name="inducao"><option value="">não informado</option><option value="confirmado">de série</option><option value="opcional">opcional</option><option value="ausente">não tem</option></select></label>
+            <label>Ar-condicionado digital<select name="ar_digital"><option value="">não informado</option><option value="confirmado">de série</option><option value="opcional">opcional</option><option value="ausente">não tem</option></select></label>
             <label>Android Auto sem fio<select name="android_auto_sem_fio"><option value="">não informado</option><option value="confirmado">de série</option><option value="opcional">opcional</option><option value="ausente">não tem</option></select></label>
           </div>
           <label>Fonte (título)<input name="source_title" required placeholder="ex.: Catálogo oficial 2025"></label>
@@ -362,6 +365,6 @@
 </div>
 
 <div id="toast" class="toast" role="status"></div>
-<script type="module" src="app.js?v=70"></script>
+<script type="module" src="app.js?v=71"></script>
 </body>
 </html>
