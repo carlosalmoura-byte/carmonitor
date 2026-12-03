@@ -49,6 +49,19 @@
     </div>
   </section>
 
+  <!-- 0 KM -->
+  <section id="view-zerokm" class="view">
+    <div class="panel">
+      <div class="head"><h2>Propostas de 0 km</h2><span class="small" id="zkUpdated"></span></div>
+      <p class="hint" id="zkRule"></p>
+      <div class="zkAssume" id="zkAssume"></div>
+      <div id="zkList"></div>
+      <h3 class="zkH">Comparação lado a lado</h3>
+      <div class="tableWrap" id="zkTable"></div>
+      <details class="fold"><summary>Descartadas</summary><div id="zkOut"></div></details>
+    </div>
+  </section>
+
   <!-- ALERTAS -->
   <section id="view-alerts" class="view">
     <div class="panel">
@@ -263,6 +276,7 @@
 <span id="cmpCount" hidden></span>
 <nav class="bottomNav" id="nav">
   <button data-view="listings" class="active"><span class="ic">▤</span>Anúncios</button>
+  <button data-view="zerokm"><span class="ic">🚗</span>0 km</button>
   <button data-view="alerts"><span class="ic">🔔</span>Alertas <span class="pill warn" id="unread">0</span></button>
   <button data-view="settings"><span class="ic">⚙</span>Ajustes</button>
 </nav>
@@ -348,6 +362,6 @@
 </div>
 
 <div id="toast" class="toast" role="status"></div>
-<script type="module" src="app.js?v=69"></script>
+<script type="module" src="app.js?v=70"></script>
 </body>
 </html>

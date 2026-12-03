@@ -228,6 +228,7 @@ function showView(v, fromBack = false) {
   $$(".view").forEach((x) => x.classList.toggle("active", x.id === "view-" + v));
   saveCompare();
   if (v === "compare") renderCompare();
+  if (v === "zerokm") renderZeroKm();
   if (v === "alerts") renderAlerts();
   if (v === "settings") renderSettings();
   if (v === "alerts") fillNotify();
@@ -1697,6 +1698,85 @@ async function syncSpecs() {
   } catch { return false; }
 }
 /** Endereços de lojas publicados (data/lojas.json): corrigem o local de lojas que o mapa não acha pelo nome. */
+// ---------------------------------------------------------------- propostas 0 km
+async function syncZeroKm() {
+  try {
+    const r = await fetch(`data/zerokm.json?t=${Date.now()}`, { cache: "no-store" }); if (!r.ok) return;
+    S.meta.zerokm = await r.json(); persist();
+    if ($("#view-zerokm").classList.contains("active")) renderZeroKm();
+  } catch { /* sem internet: usa a última cópia */ }
+}
+const ZK_EXTRA = { documentacao: "documentação", ipva_2027: "IPVA 2027", ipva_2027_restante: "IPVA 2027 (restante)", insulfilm: "insulfilm", laudo: "laudo" };
+function zkCalc(p, pr) {
+  const onix = Math.max(p.onix || 0, p.onix_fonte?.includes("Kavak") ? (pr.onix_kavak || 0) : 0);
+  const volta = p.preco - onix;
+  const extras = Object.values(p.extras || {}).reduce((a, b) => a + b, 0);
+  const revenda = p.modelo_ano < 2027 ? (pr.perda_revenda_2026 || 0) : 0;
+  return { onix, volta, extras, revenda, ano1: volta + extras, real: volta + extras + revenda };
+}
+function zkSettings() {
+  const z = S.meta.zerokm; const pr = { ...(z?.premissas || {}) };
+  const o = S.settings.zerokm || {};
+  if (o.perda_revenda_2026 != null) pr.perda_revenda_2026 = o.perda_revenda_2026;
+  if (o.onix_kavak != null) pr.onix_kavak = o.onix_kavak;
+  return pr;
+}
+/** Melhor seminovo do app (aprovado por você ou que atende a tudo), pela nota — referência de quanto se economiza. */
+function zkBestUsed() {
+  const ok = S.listings.filter((l) => !l.archived && l.available !== false && ["aprovado", "atende"].includes(shown(l)) && l.price);
+  ok.sort((a, b) => ((b.user_approve ? 1 : 0) - (a.user_approve ? 1 : 0)) || ((b.score?.total ?? -1) - (a.score?.total ?? -1)));
+  return ok[0] || null;
+}
+function renderZeroKm() {
+  const z = S.meta.zerokm;
+  if (!z) { $("#zkList").innerHTML = "<p class='hint'>Carregando propostas… (precisa de internet na primeira vez)</p>"; syncZeroKm(); return; }
+  const pr = zkSettings();
+  $("#zkUpdated").textContent = `atualizado em ${z.atualizado.split("-").reverse().join("/")}`;
+  $("#zkRule").textContent = z.premissas?.nota || "";
+  $("#zkAssume").innerHTML = `<label>Onix vendido à Kavak <input type="number" step="500" id="zkKavak" value="${pr.onix_kavak}"></label>
+    <label>Perda na revenda de um 2026 <input type="number" step="500" id="zkLoss" value="${pr.perda_revenda_2026}"></label>`;
+  const act = z.propostas.filter((p) => p.status === "ativa").map((p) => ({ p, c: zkCalc(p, pr) })).sort((a, b) => a.c.real - b.c.real);
+  const best = act[0]?.c.real ?? 0;
+  const used = zkBestUsed();
+  const usedCost = used ? used.price - pr.onix_kavak : null;
+  $("#zkList").innerHTML = act.map(({ p, c }, i) => {
+    const diff = c.real - best;
+    const ext = Object.entries(p.extras || {}).map(([k, v]) => `${ZK_EXTRA[k] || k} ${brl(v)}`).join(" + ");
+    return `<article class="zkCard ${i === 0 ? "zkBest" : ""}">
+      <div class="zkTop"><span class="zkRank">${i + 1}º</span><div class="zkName"><b>${esc(p.carro)}</b> <span class="small">${esc(p.ano)}</span><br><span class="small">${esc(p.loja)} · ${esc(p.data)}</span></div>
+        <div class="zkCost"><b>${brl(c.real)}</b><span class="small">${i === 0 ? "menor custo real" : "+" + brl(diff)}</span></div></div>
+      <div class="zkCalc">${brl(p.preco)} − Onix ${brl(c.onix)} = <b>volta ${brl(c.volta)}</b>${ext ? ` + ${esc(ext)}` : ""}${c.revenda ? ` + perda na revenda ${brl(c.revenda)}` : ""}</div>
+      <div class="small">Onix: ${esc(p.onix_fonte)}</div>
+      ${p.inclui?.length ? `<div class="small">✓ Incluso: ${esc(p.inclui.join(", "))}</div>` : `<div class="small">Nada incluso</div>`}
+      <div class="small">💳 ${esc(p.financiamento)}</div>
+      ${p.poreens ? `<div class="small">⚠ ${esc(p.poreens)}</div>` : ""}${p.obs ? `<div class="small">ℹ ${esc(p.obs)}</div>` : ""}
+      ${p.pendencias?.length ? `<div class="zkPend">A confirmar: ${esc(p.pendencias.join(" · "))}</div>` : ""}
+    </article>`;
+  }).join("") + (used ? `<div class="msg ok zkUsed">Referência seminovo: <b>${esc([used.make, used.model, used.version].filter(Boolean).join(" "))}</b> ${used.year_model || ""} por ${brl(used.price)} — volta ${brl(usedCost)} com o Onix na Kavak, <b>${brl(best - usedCost)} a menos</b> que o 0 km mais barato.</div>` : "");
+  const rows = [
+    ["Loja", (x) => esc(x.p.loja)],
+    ["Ano/modelo", (x) => esc(x.p.ano)],
+    ["Preço", (x) => brl(x.p.preco), (x) => x.p.preco],
+    ["Onix", (x) => brl(x.c.onix), (x) => -x.c.onix],
+    ["Volta", (x) => brl(x.c.volta), (x) => x.c.volta],
+    ["À parte", (x) => brl(x.c.extras), (x) => x.c.extras],
+    ["Saída no 1º ano", (x) => brl(x.c.ano1), (x) => x.c.ano1],
+    ["Perda na revenda", (x) => brl(x.c.revenda), (x) => x.c.revenda],
+    ["Custo real", (x) => `<b>${brl(x.c.real)}</b>`, (x) => x.c.real],
+    ["Indução", (x) => esc(x.p.itens?.inducao || "—")],
+    ["Android Auto sem fio", (x) => esc(x.p.itens?.android_auto_sem_fio || "—")],
+    ["ADAS", (x) => esc(x.p.itens?.adas || "—")],
+    ["Financiamento", (x) => esc(x.p.financiamento)],
+  ];
+  $("#zkTable").innerHTML = `<table class="cmp"><thead><tr><th></th>${act.map((x) => `<th>${esc(x.p.carro)}</th>`).join("")}</tr></thead><tbody>${rows.map(([lab, f, num]) => {
+    const min = num ? Math.min(...act.map(num)) : null;
+    return `<tr><th>${lab}</th>${act.map((x) => `<td class="${num && num(x) === min ? "best" : ""}">${f(x)}</td>`).join("")}</tr>`;
+  }).join("")}</tbody></table>`;
+  $("#zkOut").innerHTML = `<ul class="small">${(z.descartadas || []).map((d) => `<li><b>${esc(d.carro)}</b> — ${esc(d.loja)} (${brl(d.preco)}): ${esc(d.motivo)}</li>`).join("")}</ul>`;
+  const save = () => { S.settings.zerokm = { onix_kavak: +$("#zkKavak").value || 0, perda_revenda_2026: +$("#zkLoss").value || 0 }; persist(); renderZeroKm(); };
+  $("#zkKavak").onchange = save; $("#zkLoss").onchange = save;
+}
+
 async function syncLojas() {
   try {
     const r = await fetch(`data/lojas.json?t=${Date.now()}`, { cache: "no-store" }); if (!r.ok) return;
@@ -1724,7 +1804,7 @@ async function relocateSavedRoute() {
   toast(`Rota salva atualizada com o endereço certo de ${changed.length} parada(s).`);
 }
 async function syncResearch(showNone = false) {
-  await syncSpecs(); await syncLojas();
+  await syncSpecs(); await syncLojas(); await syncZeroKm();
   let feed;
   try {
     const r = await fetch("data/anuncios.json", { cache: "no-store" });
