@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-03T21:01:23.488Z",
+ "updated_at": "2026-12-03T21:03:11.185Z",
  "origem": "app CarMonitor",
  "nota": "favoritos e aprovados — reconferir todo dia; decisoes = favorito/aprovação/descarte por anúncio (vale a mais recente entre aparelhos)",
  "urls": [
@@ -172,6 +172,12 @@
    "a": 1,
    "d": null,
    "at": "2026-12-03T20:59:44.612Z"
+  },
+  "82888230": {
+   "f": 0,
+   "a": 0,
+   "d": "",
+   "at": "2026-12-03T21:03:09.526Z"
   }
  }
 }
