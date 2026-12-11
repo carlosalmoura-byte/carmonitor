@@ -14,14 +14,16 @@
       "ano": "2026/2026",
       "modelo_ano": 2026,
       "loja": "Zamora VW",
-      "data": "11/12",
+      "data": "11/12 (tarde)",
       "preco": 110990,
-      "onix": 40000,
-      "onix_fonte": "Zamora na troca após o laudo (era R$ 42 mil): caixa de ar amassada e etiqueta ETA danificada. O preço já tem R$ 8 mil de bônus de troca",
+      "onix": 41000,
+      "onix_fonte": "Zamora na troca, após o laudo (era R$ 42 mil; R$ 40 mil de manhã). O preço já tem R$ 8 mil de bônus de troca",
       "inclui": [
         "IPVA 2026",
-        "película solar",
-        "tapetes"
+        "película solar G20",
+        "tapetes",
+        "Pacote Conforto (indução e ar digital)",
+        "cor Cinza Platinum"
       ],
       "extras": {
         "documentacao": 1290,
@@ -29,16 +31,13 @@
         "ipva_2027": 4600,
         "iof_tc": 2579
       },
-      "financiamento": "Taxa 0%: entrada R$ 66.594 (Onix + R$ 26.594) + 24x R$ 1.957,30 (IOF e TC inclusos, ~R$ 2.580)",
+      "financiamento": "Taxa 0%: entrada R$ 66.594 (Onix + R$ 25.594) + 24x R$ 1.957,30 (IOF e TC inclusos, ~R$ 2.580)",
       "itens": {
-        "inducao": "sim (Pacote Conforto — confirmar por escrito)",
+        "inducao": "sim (Pacote Conforto, confirmado por escrito)",
         "android_auto_sem_fio": "sim",
         "adas": "ACC, frenagem autônoma, detector de fadiga"
       },
-      "pendencias": [
-        "Pacote Conforto por escrito (tabela R$ 136.630)",
-        "Pedir para manter o Onix em R$ 42 mil ou cobrir doc. + laudo"
-      ],
+      "pendencias": [],
       "poreens": "Motor 170 TSI (116 cv) e câmbio de 6 marchas; a linha 2027 tem 128 cv e 8 marchas",
       "status": "ativa"
     },
