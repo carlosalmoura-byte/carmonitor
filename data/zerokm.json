@@ -14,7 +14,7 @@
       "ano": "2026/2026",
       "modelo_ano": 2026,
       "loja": "Zamora VW",
-      "data": "11/12 (tarde)",
+      "data": "11/12 — proposta nº 15128",
       "preco": 110990,
       "onix": 41000,
       "onix_fonte": "Zamora na troca, após o laudo (era R$ 42 mil; R$ 40 mil de manhã). O preço já tem R$ 8 mil de bônus de troca",
@@ -37,9 +37,14 @@
         "android_auto_sem_fio": "sim",
         "adas": "ACC, frenagem autônoma, detector de fadiga"
       },
-      "pendencias": [],
+      "pendencias": [
+        "As 24x R$ 1.957,30 a 0% não aparecem na proposta — pedir a simulação/CET do Banco VW por escrito",
+        "Prazo de entrega não consta",
+        "Cláusula 5: preço da tabela no faturamento — confirmar que fica R$ 110.990"
+      ],
       "poreens": "Motor 170 TSI (116 cv) e câmbio de 6 marchas; a linha 2027 tem 128 cv e 8 marchas",
-      "status": "ativa"
+      "status": "ativa",
+      "obs": "Proposta formal nº 15128: pagamentos — sinal R$ 1.000 (11/12), PIX R$ 24.594 (14/12), Onix R$ 41.000 (18/12), financiamento Banco VW R$ 44.396; documentação R$ 1.290 paga ao despachante em 14/12."
     },
     {
       "id": "polo-villalobos",
