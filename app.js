@@ -1708,7 +1708,7 @@ async function syncZeroKm() {
     if ($("#view-zerokm").classList.contains("active")) renderZeroKm();
   } catch { /* sem internet: usa a última cópia */ }
 }
-const ZK_EXTRA = { documentacao: "documentação", ipva_2027: "IPVA 2027", ipva_2027_restante: "IPVA 2027 (restante)", insulfilm: "insulfilm", laudo: "laudo" };
+const ZK_EXTRA = { documentacao: "documentação", ipva_2027: "IPVA 2027", ipva_2027_restante: "IPVA 2027 (restante)", insulfilm: "insulfilm", laudo: "laudo", iof_tc: "IOF e tarifa do financiamento", juros: "juros do financiamento" };
 function zkCalc(p, pr) {
   const onix = Math.max(p.onix || 0, p.onix_fonte?.includes("Kavak") ? (pr.onix_kavak || 0) : 0);
   const volta = p.preco - onix;
